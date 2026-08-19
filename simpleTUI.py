@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 from pathlib import Path
 
@@ -13,7 +14,9 @@ class SimpleForm(App):
         super().__init__(*args, **kwargs)
         self.storage_path = Path("tasks.json")
         self.tasks = []
-        self.status_message = "Type 'add <task>', 'done <n>', or 'del <n>'."
+        self.status_message = (
+            "Type 'add <task>', 'done <n>', 'edit <n> [text]', 'del <n>', or 'export [file]'."
+        )
         self._load_tasks()
 
     def _load_tasks(self) -> None:
@@ -51,6 +54,57 @@ class SimpleForm(App):
             # If saving fails, don't crash the UI; leave status as-is.
             pass
 
+    def _edit_task(self, index: int, new_title: str) -> tuple[bool, str]:
+        """Update title of task at index, preserving completion status."""
+        if not (0 <= index < len(self.tasks)):
+            return False, f"No task with number {index + 1}."
+        clean_title = new_title.strip()
+        if not clean_title:
+            return False, "Cannot set task title to empty."
+
+        self.tasks[index]["title"] = clean_title
+        self._save_tasks()
+        return True, f"Edited task {index + 1}: {clean_title!r}"
+
+    def _export_tasks_to_markdown(self, filename: str | None = None) -> tuple[bool, str]:
+        """Export tasks to a Markdown file with metadata."""
+        try:
+            now = datetime.now()
+            if not filename:
+                filename = f"tasks_{now.strftime('%Y-%m-%d')}.md"
+
+            path = Path(filename)
+            total = len(self.tasks)
+            completed = sum(1 for t in self.tasks if t.get("done"))
+            pending = total - completed
+            pct = (completed / total * 100) if total > 0 else 0.0
+
+            lines = [
+                "# TODO List Export",
+                "",
+                f"- **Exported At:** {now.strftime('%Y-%m-%d %H:%M:%S')}",
+                f"- **Progress:** {completed} / {total} completed ({pct:.1f}%)",
+                f"- **Pending:** {pending} | **Completed:** {completed}",
+                "",
+                "---",
+                "",
+                "## Tasks",
+                "",
+            ]
+
+            if not self.tasks:
+                lines.append("_No tasks recorded._")
+            else:
+                for task in self.tasks:
+                    box = "[x]" if task.get("done") else "[ ]"
+                    lines.append(f"- {box} {task.get('title', '')}")
+
+            lines.append("")
+            path.write_text("\n".join(lines), encoding="utf-8")
+            return True, f"Exported {total} tasks to {path.name}."
+        except Exception as e:
+            return False, f"Export failed: {e}"
+
     async def on_load(self) -> None:
         # Bind the q button to quit.
         await self.bind("q", "quit", "Quit")
@@ -66,7 +120,7 @@ class SimpleForm(App):
         # Creates a Text Input that allows you to type commands
         self.text = TextInput(
             name="Text",
-            placeholder="add <task>, done <n>, del <n>",
+            placeholder="add <task>, done <n>, edit <n> [text], del <n>, export [file]",
             title="TODO Input",
         )
 
@@ -144,6 +198,29 @@ class SimpleForm(App):
                     self.status_message = f"Marked task {argument} as not done."
                 else:
                     self.status_message = f"No task with number {argument}."
+        elif command in ("edit", "e", "mod", "rename"):
+            if not argument:
+                self.status_message = "Usage: edit <task_number> [new_text]"
+            else:
+                arg_parts = argument.split(maxsplit=1)
+                if not arg_parts[0].isdigit():
+                    self.status_message = "Usage: edit <task_number> [new_text]"
+                else:
+                    task_idx = int(arg_parts[0]) - 1
+                    if not (0 <= task_idx < len(self.tasks)):
+                        self.status_message = f"No task with number {arg_parts[0]}."
+                    elif len(arg_parts) == 1:
+                        # Interactive typo-fixing mode: pre-fill the input box with current title
+                        current_title = self.tasks[task_idx]["title"]
+                        self.text.value = f"edit {arg_parts[0]} {current_title}"
+                        self.status_message = (
+                            f"Editing task {arg_parts[0]}. Update text in input box and press Enter."
+                        )
+                    else:
+                        # Direct update mode
+                        new_title = arg_parts[1].strip()
+                        _, msg = self._edit_task(task_idx, new_title)
+                        self.status_message = msg
         elif command in ("del", "delete", "remove", "rm"):
             if not argument.isdigit():
                 self.status_message = "Usage: del <task_number>"
@@ -156,6 +233,12 @@ class SimpleForm(App):
                     )
                 else:
                     self.status_message = f"No task with number {argument}."
+        elif command in ("export", "exp"):
+            target_filename = argument.strip() if argument.strip() else None
+            if target_filename and not target_filename.endswith((".md", ".txt")):
+                target_filename += ".md"
+            _, msg = self._export_tasks_to_markdown(target_filename)
+            self.status_message = msg
         else:
             # Treat unrecognized input as a shorthand for adding a task.
             self.tasks.append({"title": raw, "done": False})

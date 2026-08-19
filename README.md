@@ -15,7 +15,9 @@ relevant to this project.
   - **Add** a task: `add buy milk` (or just `buy milk`)
   - **Mark done**: `done 2`
   - **Mark not done**: `undone 2`
+  - **Edit** a task: `edit 2` (interactive typo fix) or `edit 2 buy oat milk`
   - **Delete**: `del 2` (also `delete`, `remove`, `rm`)
+  - **Export** to Markdown: `export` (or `exp [filename]`)
 - **Visual status**:
   - `[x]` for completed tasks
   - `[ ]` for pending tasks
@@ -50,26 +52,61 @@ pip install textual rich textual-inputs
 python simpleTUI.py
 ```
 
-### Usage
+### How to Use
+
+#### 1. Start the Application
+
+Run the application using either pipenv or your active Python environment:
+
+```bash
+# Using pipenv
+pipenv run python simpleTUI.py
+
+# Or using plain python (in virtualenv)
+python simpleTUI.py
+```
+
+#### 2. Interface Layout
 
 When the app starts, you will see:
+- A **TODOs panel** on the left displaying your active list of numbered tasks.
+- An **input box** at the top where you can type commands and press **Enter**.
+- A **Header & Footer** showing navigation and keybinding information.
 
-- A **TODOs panel** on the left with the current list of tasks.
-- An **input box** where you can type commands.
+#### 3. Available Commands
 
-Type commands into the input box and press **Enter**:
+| Action | Command Syntax | Example | Description |
+| :--- | :--- | :--- | :--- |
+| **Add** | `add <task>` or `<task>` | `add buy groceries` | Adds a new task to your list. |
+| **Done** | `done <number>` (or `d <n>`) | `done 1` | Marks task #1 as completed `[x]`. |
+| **Undone** | `undone <number>` (or `u <n>`) | `undone 1` | Marks task #1 as incomplete `[ ]`. |
+| **Edit** | `edit <number> [new text]` (or `e <n>`) | `edit 1` | Pre-fills input box to fix typos with arrow keys, or replaces title. |
+| **Delete** | `del <number>` (or `rm <n>`) | `del 2` | Removes task #2 from the list. |
+| **Export** | `export [filename]` (or `exp`) | `export` | Exports tasks to Markdown (default: `tasks_YYYY-MM-DD.md`). |
+| **Quit** | Press `q` | `q` | Exits the application. |
 
-- **Add a task**
-  - `add buy milk`
-  - or simply: `buy milk`
-- **Mark a task as done**
-  - `done 1`
-- **Mark a task as not done**
-  - `undone 1`
-- **Delete a task**
-  - `del 1`
--- **Quit the app**
-  - Press `q`
+#### 4. Exporting Tasks to Markdown
+
+You can export your current tasks at any point:
+- **Default Export**: Typing `export` or `exp` creates a timestamped file (e.g. `tasks_2026-08-19.md`).
+- **Custom Filename**: Typing `export my_todos.md` exports directly to `my_todos.md`.
+
+**Sample Markdown Output:**
+```markdown
+# TODO List Export
+
+- **Exported At:** 2026-08-19 19:40:00
+- **Progress:** 3 / 17 completed (17.6%)
+- **Pending:** 14 | **Completed:** 3
+
+---
+
+## Tasks
+
+- [ ] check porkbun domain status
+- [ ] DNS nameserver
+- [x] Send Thank You email to 1stBank
+```
 
 ### Persistence
 
