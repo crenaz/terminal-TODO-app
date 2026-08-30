@@ -280,7 +280,10 @@ profile_default/
 ipython_config.py
 
 # pyenv
-.python-version
+# .python-version is NOT ignored here: uv uses it to pin the interpreter
+# and it is meant to be committed (PLAN.md, uv migration step 4). The rule
+# below came from the GitHub Python template, which assumed pyenv.
+# .python-version
 
 # celery beat schedule file
 celerybeat-schedule

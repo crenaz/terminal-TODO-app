@@ -26,44 +26,33 @@ relevant to this project.
 
 ### Requirements
 
-- Python 3.8+ (recommended)
-- `textual`
-- `rich`
-- `textual-inputs`
-
-You can install the dependencies either with `pipenv` (recommended for this
-project) or plain `pip`.
-
-#### Using pipenv
-
-From the project root:
+Nothing but [`uv`](https://docs.astral.sh/uv/). It downloads the right Python
+and builds the environment itself, so there is no interpreter to install first
+and no `activate` step.
 
 ```bash
-pipenv install
-pipenv run python simpleTUI.py
+uv sync
+uv run python simpleTUI.py
 ```
 
-#### Using pip
+`uv sync` reads `pyproject.toml` and `uv.lock` and pins Python 3.13 via
+`.python-version`. Dependencies (`textual` 0.1.18, `textual-inputs` 0.2.6,
+`rich` 12.6.0) are pinned as a set: `textual-inputs` caps `textual` at 0.1.18,
+so they move together or not at all. See PLAN.md Feature 4 for the rewrite that
+lifts that ceiling.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install textual rich textual-inputs
-python simpleTUI.py
-```
+> Migrated from `pipenv` to `uv` on 2026-08-30. `Pipfile`/`Pipfile.lock` are
+> gone, and `pipenv` is not installed on this machine -- the old
+> `pipenv install` instructions could not have worked.
 
 ### How to Use
 
 #### 1. Start the Application
 
-Run the application using either pipenv or your active Python environment:
+Run the application with `uv`, which resolves the environment for you:
 
 ```bash
-# Using pipenv
-pipenv run python simpleTUI.py
-
-# Or using plain python (in virtualenv)
-python simpleTUI.py
+uv run python simpleTUI.py
 ```
 
 #### 2. Interface Layout
